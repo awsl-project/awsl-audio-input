@@ -75,24 +75,36 @@ jobs:
           ls -lh bin
 
       - name: Upload release assets
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.validate-tag.outputs.tag }}
-          files: |
-            bin/awsl-audio-input-macOS-arm64.dmg
-            bin/awsl-audio-input-macOS-arm64.dmg.sha256
-          append_body: true
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.validate-tag.outputs.tag }}"
+          gh release upload "$VERSION" \
+            bin/awsl-audio-input-macOS-arm64.dmg \
+            bin/awsl-audio-input-macOS-arm64.dmg.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
 
-            ---
+          {
+            gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json body --jq .body
+            cat <<'NOTES'
 
-            ## macOS
+          ---
 
-            - `awsl-audio-input-macOS-arm64.dmg`: Apple Silicon
-            - App is locally ad-hoc signed and not notarized.
+          ## macOS
 
-            If Gatekeeper blocks the app:
+          - `awsl-audio-input-macOS-arm64.dmg`: Apple Silicon
+          - App is locally ad-hoc signed and not notarized.
 
-            ```bash
-            xattr -rd com.apple.quarantine /Applications/AwslVoiceInput.app
-            ```
+          If Gatekeeper blocks the app:
+
+          ```bash
+          xattr -rd com.apple.quarantine /Applications/AwslVoiceInput.app
+          ```
+          NOTES
+          } > release-notes.md
+
+          gh release edit "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file release-notes.md
