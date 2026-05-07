@@ -1,0 +1,96 @@
+name: Build macOS
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "版本号，例如 v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - name: Validate tag
+        id: validate-tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.tag }}"
+          VERSION="$(printf '%s' "$VERSION" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
+
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: invalid tag format: $VERSION"
+            exit 1
+          fi
+
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.validate-tag.outputs.tag }}
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install sherpa-onnx build dependency
+        run: ./Scripts/setup-backend.sh
+
+      - name: Build app
+        run: ./Scripts/build-app.sh
+
+      - name: Install create-dmg
+        run: brew install create-dmg
+
+      - name: Create DMG and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          DMG_NAME="awsl-audio-input-macOS-arm64.dmg"
+
+          create-dmg \
+            --volname "AWSL Voice Input" \
+            --window-pos 200 120 \
+            --window-size 660 400 \
+            --icon-size 100 \
+            --icon "AwslVoiceInput.app" 180 170 \
+            --hide-extension "AwslVoiceInput.app" \
+            --app-drop-link 480 170 \
+            "bin/${DMG_NAME}" \
+            "dist/AwslVoiceInput.app"
+
+          shasum -a 256 "bin/${DMG_NAME}" | awk '{print $1}' > "bin/${DMG_NAME}.sha256"
+          ls -lh bin
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.validate-tag.outputs.tag }}
+          files: |
+            bin/awsl-audio-input-macOS-arm64.dmg
+            bin/awsl-audio-input-macOS-arm64.dmg.sha256
+          append_body: true
+          body: |
+
+            ---
+
+            ## macOS
+
+            - `awsl-audio-input-macOS-arm64.dmg`: Apple Silicon
+            - App is locally ad-hoc signed and not notarized.
+
+            If Gatekeeper blocks the app:
+
+            ```bash
+            xattr -rd com.apple.quarantine /Applications/AwslVoiceInput.app
+            ```

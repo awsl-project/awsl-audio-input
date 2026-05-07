@@ -160,15 +160,13 @@ open /Applications/AwslVoiceInput.app
 
 ## 发布
 
-GitHub Actions 只保留一个手动发布流程：`.github/workflows/release.yml`。
+GitHub Actions 只保留发布相关流程，不做 PR/push 检查：
 
-`Release` 会自动完成：
+- `Release`：手动入口，解析版本、创建 tag 和 GitHub Release。
+- `Build macOS`：打包 `awsl-audio-input-macOS-arm64.dmg` 并上传 Release asset。
+- `Update Homebrew`：单独更新 `awsl-project/homebrew-awsl` 的 Cask。
 
-- 解析版本号；留空则自动递增 patch。
-- 创建 Git tag。
-- 自动下载 sherpa-onnx 构建依赖。
-- 打包 `awsl-audio-input-macOS-arm64.dmg` 并上传 GitHub Release。
-- 更新 `awsl-project/homebrew-awsl` 里的 `Casks/awsl-audio-input.rb`。
+正常只需要手动运行 `Release`，它会按顺序调用后两个 workflow。
 
 仓库需要配置 secret：
 
