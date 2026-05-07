@@ -1,0 +1,5 @@
+module CSherpaOnnx [system] {
+  header "../../.backend-venv/lib/python3.12/site-packages/sherpa_onnx/include/sherpa-onnx/c-api/c-api.h"
+  link "sherpa-onnx-c-api"
+  export *
+}
