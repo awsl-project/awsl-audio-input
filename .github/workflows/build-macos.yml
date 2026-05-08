@@ -18,7 +18,16 @@ permissions:
 
 jobs:
   build-macos:
-    runs-on: macos-15
+    name: Build ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: amd64
+            runner: macos-15-intel
     steps:
       - name: Validate tag
         id: validate-tag
@@ -51,6 +60,26 @@ jobs:
       - name: Build app
         run: ./Scripts/build-app.sh
 
+      - name: Verify packaged dylib architecture
+        run: |
+          set -euo pipefail
+          EXPECTED="${{ matrix.arch }}"
+          if [ "$EXPECTED" = "amd64" ]; then
+            EXPECTED="x86_64"
+          fi
+
+          for file in \
+            dist/AwslVoiceInput.app/Contents/MacOS/AwslVoiceInput \
+            dist/AwslVoiceInput.app/Contents/Frameworks/libsherpa-onnx-c-api.dylib \
+            dist/AwslVoiceInput.app/Contents/Frameworks/libonnxruntime.1.24.4.dylib
+          do
+            file "$file"
+            if ! file "$file" | grep -q "$EXPECTED"; then
+              echo "Architecture mismatch for $file, expected $EXPECTED"
+              exit 1
+            fi
+          done
+
       - name: Install create-dmg
         run: brew install create-dmg
 
@@ -58,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p bin
-          DMG_NAME="awsl-audio-input-macOS-arm64.dmg"
+          DMG_NAME="awsl-audio-input-macOS-${{ matrix.arch }}.dmg"
 
           create-dmg \
             --volname "AWSL Voice Input" \
@@ -81,8 +110,8 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.validate-tag.outputs.tag }}"
           gh release upload "$VERSION" \
-            bin/awsl-audio-input-macOS-arm64.dmg \
-            bin/awsl-audio-input-macOS-arm64.dmg.sha256 \
+            "bin/awsl-audio-input-macOS-${{ matrix.arch }}.dmg" \
+            "bin/awsl-audio-input-macOS-${{ matrix.arch }}.dmg.sha256" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
 
@@ -95,6 +124,7 @@ jobs:
           ## macOS
 
           - `awsl-audio-input-macOS-arm64.dmg`: Apple Silicon
+          - `awsl-audio-input-macOS-amd64.dmg`: Intel
           - App is locally ad-hoc signed and not notarized.
 
           If Gatekeeper blocks the app:

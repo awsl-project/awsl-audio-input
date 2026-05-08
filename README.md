@@ -42,6 +42,7 @@ brew upgrade --cask awsl-project/awsl/awsl-audio-input
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
 | macOS Apple Silicon | `awsl-audio-input-macOS-arm64.dmg` | M1/M2/M3/M4 |
+| macOS Intel | `awsl-audio-input-macOS-amd64.dmg` | x86_64 Intel Mac |
 
 打开 DMG 后，把 `AwslVoiceInput.app` 拖到 `/Applications`。
 
@@ -147,7 +148,7 @@ swift run SenseVoiceSwiftSmokeTest --model-dir models/sense-voice
 发布相关 GitHub Actions 有三条，不包含 PR/push 检查：
 
 - `Release`：手动入口，解析版本、创建 tag 和 GitHub Release。
-- `Build macOS`：打包 `awsl-audio-input-macOS-arm64.dmg` 并上传 Release asset。
+- `Build macOS`：分别在 Apple Silicon 和 Intel runner 上打包 `arm64` / `amd64` 两个 DMG，并上传 Release asset。
 - `Update Homebrew`：更新 `awsl-project/homebrew-awsl` 的 Cask。
 
 正常只需要手动运行 `Release`。仓库需要配置：
