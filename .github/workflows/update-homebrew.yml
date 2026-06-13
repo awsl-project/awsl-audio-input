@@ -72,15 +72,17 @@ jobs:
             desc "Local macOS voice input app powered by SenseVoice"
             homepage "https://github.com/awsl-project/awsl-audio-input"
 
-            if Hardware::CPU.intel?
+            on_intel do
               url "https://github.com/awsl-project/awsl-audio-input/releases/download/v#{version}/awsl-audio-input-macOS-amd64.dmg"
               sha256 "${AMD64_SHA}"
-            else
+            end
+
+            on_arm do
               url "https://github.com/awsl-project/awsl-audio-input/releases/download/v#{version}/awsl-audio-input-macOS-arm64.dmg"
               sha256 "${ARM64_SHA}"
             end
 
-            depends_on macos: ">= :sonoma"
+            depends_on macos: :sonoma
 
             app "AwslVoiceInput.app"
 
